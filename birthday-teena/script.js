@@ -10,34 +10,106 @@ window.addEventListener('load', () => {
   const loader = document.getElementById('loaderScreen');
   // Wait for fill animation (~1.8s) then fade out
   setTimeout(() => {
-    loader.classList.add('fade-out');
+    if (loader) loader.classList.add('fade-out');
     // Start scroll-reveal observer after loader gone
     setTimeout(initScrollReveal, 500);
   }, 2000);
 });
 
 /* ─────────────────────────────────────────
-   1. BACKGROUND MUSIC
+   1. BACKGROUND MUSIC — synth + mp3 fallback
 ───────────────────────────────────────── */
-const musicBtn   = document.getElementById('musicBtn');
-const bgMusic    = document.getElementById('bgMusic');
+const musicBtn = document.getElementById('musicBtn');
+const bgMusic  = document.getElementById('bgMusic');
 let musicPlaying = false;
+let activeCtx    = null;
+let loopTimer    = null;
 
-// Initial icon: 🎵 = music is off, click to play
-musicBtn.textContent = '🎵';
+// Note frequencies
+const _C4=261.63,_D4=293.66,_E4=329.63,_F4=349.23,
+      _G4=392,_A4=440,_Bb4=466.16,_C5=523.25,
+      _F3=174.61,_A3=220,_C3=130.81,_G3=196,
+      _Bb3=233.08,_D3=146.83,_E3=164.81;
+const TEMPO = 0.40;
+const MELODY = [
+  [_C4,.75,[_F3,_C3]],[_C4,.25,[_F3,_C3]],
+  [_D4,1,  [_F3,_C3]],[_C4,1,  [_F3,_A3]],
+  [_F4,1,  [_F3,_C4]],[_E4,2,  [_E3,_C4]],
+  [_C4,.75,[_C3,_G3]],[_C4,.25,[_C3,_G3]],
+  [_D4,1,  [_C3,_G3]],[_C4,1,  [_C3]],
+  [_G4,1,  [_G3,_D3]],[_F4,2,  [_F3,_C3]],
+  [_C4,.75,[_C3,_G3]],[_C4,.25,[_C3,_G3]],
+  [_C5,1,  [_C3,_G3]],[_A4,1,  [_A3]],
+  [_F4,1,  [_F3,_C4]],[_E4,1,  [_E3,_C4]],[_D4,1,[_D3,_A3]],
+  [_Bb4,.75,[_Bb3,_F3]],[_Bb4,.25,[_Bb3,_F3]],
+  [_A4,1,[_A3,_F3]],[_F4,1,[_F3,_C4]],[_G4,1,[_G3]],[_F4,2,[_F3,_C3]]
+];
 
-musicBtn.addEventListener('click', () => {
-  if (musicPlaying) {
-    // Music is ON → pause it, show 🎵 (click to play again)
-    bgMusic.pause();
-    musicBtn.textContent = '🎵';
-    musicPlaying = false;
+function playNoteOn(ctx, dest, freq, t0, t1, vol, type) {
+  if (!freq) return;
+  const osc = ctx.createOscillator();
+  const env = ctx.createGain();
+  osc.connect(env); env.connect(dest);
+  osc.type = type || 'triangle';
+  osc.frequency.setValueAtTime(freq, t0);
+  env.gain.setValueAtTime(0, t0);
+  env.gain.linearRampToValueAtTime(vol, t0 + 0.04);
+  env.gain.setValueAtTime(vol * .82, t1 - 0.06);
+  env.gain.linearRampToValueAtTime(0, t1);
+  osc.start(t0); osc.stop(t1 + 0.01);
+}
+
+function runLoop(ctx) {
+  if (!musicPlaying || ctx.state === 'closed') return;
+  let t = ctx.currentTime + 0.08;
+  MELODY.forEach(([mel, dur, chords]) => {
+    const end = t + dur * TEMPO;
+    playNoteOn(ctx, ctx.destination, mel,   t, end, 0.28, 'triangle');
+    playNoteOn(ctx, ctx.destination, mel/2, t, end, 0.09, 'sine');
+    if (Array.isArray(chords)) chords.forEach(cf => playNoteOn(ctx, ctx.destination, cf, t, end, 0.07, 'sine'));
+    else if (chords) playNoteOn(ctx, ctx.destination, chords, t, end, 0.07, 'sine');
+    t = end;
+  });
+  const ms = MELODY.reduce((s,[,d]) => s + d * TEMPO, 0) * 1000 + 400;
+  loopTimer = setTimeout(() => runLoop(ctx), ms);
+}
+
+function startSynth() {
+  activeCtx = new (window.AudioContext || window.webkitAudioContext)();
+  runLoop(activeCtx);
+}
+
+function startMusic() {
+  musicPlaying = true;
+  musicBtn.textContent = '⏹ Stop Music';
+  // Try real MP3 first
+  if (bgMusic && bgMusic.src) {
+    bgMusic.currentTime = 0;
+    bgMusic.play().then(() => {
+      // mp3 playing fine
+    }).catch(() => startSynth());
   } else {
-    // Music is OFF → play it, show 🔇 (click to mute)
-    bgMusic.play().catch(() => {});
-    musicBtn.textContent = '🔇';
-    musicPlaying = true;
+    startSynth();
   }
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+  if (activeCtx && activeCtx.state !== 'closed') {
+    activeCtx.close().catch(() => {});
+    activeCtx = null;
+  }
+  if (bgMusic && !bgMusic.paused) {
+    bgMusic.pause();
+    bgMusic.currentTime = 0;
+  }
+  musicBtn.textContent = '🎵 Play Music';
+}
+
+musicBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  musicPlaying ? stopMusic() : startMusic();
 });
 
 /* ─────────────────────────────────────────
@@ -114,19 +186,24 @@ musicBtn.addEventListener('click', () => {
   const container = document.getElementById('balloonsContainer');
   const colors    = [
     '#f472b6','#c084fc','#a855f7','#f9a8d4',
-    '#818cf8','#fb7185','#e879f9','#6366f1'
+    '#818cf8','#fb7185','#e879f9','#6366f1',
+    '#fde68a','#6ee7b7','#38bdf8','#f97316'
   ];
 
   function createBalloon() {
     const b     = document.createElement('div');
     b.className = 'balloon';
     const color = colors[Math.floor(Math.random() * colors.length)];
+    // Add shine div
+    const shine = document.createElement('div');
+    shine.className = 'balloon-shine';
+    b.appendChild(shine);
     b.style.cssText = `
       left: ${Math.random() * 100}%;
-      background: ${color};
-      width: ${45 + Math.random() * 25}px;
-      height: ${58 + Math.random() * 30}px;
-      animation-duration: ${8 + Math.random() * 10}s;
+      background: radial-gradient(circle at 35% 30%, ${color}ee, ${color}88);
+      width: ${42 + Math.random() * 28}px;
+      height: ${56 + Math.random() * 34}px;
+      animation-duration: ${7 + Math.random() * 10}s;
       animation-delay: ${Math.random() * 6}s;
     `;
     container.appendChild(b);
@@ -135,8 +212,8 @@ musicBtn.addEventListener('click', () => {
     setTimeout(() => b.remove(), dur);
   }
 
-  for (let i = 0; i < 14; i++) createBalloon();
-  setInterval(createBalloon, 1800);
+  for (let i = 0; i < 20; i++) createBalloon();
+  setInterval(createBalloon, 1400);
 })();
 
 /* ─────────────────────────────────────────
@@ -616,3 +693,141 @@ function spawnSurpriseConfetti() {
     wrap.appendChild(p);
   }
 }
+
+/* ─────────────────────────────────────────
+   15. GALLERY LIGHTBOX
+───────────────────────────────────────── */
+(function initGallery() {
+  const lightbox = document.getElementById('lightbox');
+  const lbBody   = document.getElementById('lbBody');
+  const lbCap    = document.getElementById('lbCaption');
+  const lbClose  = document.getElementById('lbClose');
+
+  if (!lightbox) return;
+
+  document.querySelectorAll('.gallery-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const img = card.querySelector('img');
+      if (!img) return;
+      const clone = img.cloneNode();
+      clone.style.cssText = 'width:100%;display:block;max-height:72vh;object-fit:cover;';
+      lbBody.innerHTML = '';
+      lbBody.appendChild(clone);
+      lbCap.textContent = card.dataset.caption || '';
+      lightbox.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    });
+  });
+
+  const close = () => {
+    lightbox.classList.add('hidden');
+    document.body.style.overflow = '';
+  };
+
+  lbClose.addEventListener('click', close);
+  lightbox.addEventListener('click', e => {
+    if (e.target === lightbox || e.target.classList.contains('lb-backdrop')) close();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+})();
+
+/* ─────────────────────────────────────────
+   16. GLITTER PARTICLES (canvas-based)
+───────────────────────────────────────── */
+(function initGlitter() {
+  const gc  = document.getElementById('glitterCanvas');
+  if (!gc) return;
+  const gx  = gc.getContext('2d');
+
+  function resizeGlitter() {
+    gc.width  = window.innerWidth;
+    gc.height = window.innerHeight;
+  }
+  resizeGlitter();
+  window.addEventListener('resize', resizeGlitter);
+
+  const GLITTER_COLORS = [
+    'rgba(244,114,182,', 'rgba(192,132,252,',
+    'rgba(253,230,138,', 'rgba(255,255,255,',
+    'rgba(167,139,250,', 'rgba(249,168,212,'
+  ];
+
+  const glitters = [];
+  const GLITTER_COUNT = 120;
+
+  class Glitter {
+    constructor() { this.reset(true); }
+    reset(initial) {
+      this.x     = Math.random() * gc.width;
+      this.y     = initial ? Math.random() * gc.height : -10;
+      this.size  = 1 + Math.random() * 3.5;
+      this.speed = .4 + Math.random() * 1.2;
+      this.drift = (Math.random() - .5) * .6;
+      this.alpha = 0;
+      this.targetAlpha = .3 + Math.random() * .7;
+      this.color = GLITTER_COLORS[Math.floor(Math.random() * GLITTER_COLORS.length)];
+      this.spin  = Math.random() * Math.PI * 2;
+      this.spinSpeed = (Math.random() - .5) * .12;
+      this.twinkleSpeed = .02 + Math.random() * .04;
+      this.twinkleOffset = Math.random() * Math.PI * 2;
+      this.tick  = 0;
+    }
+    update() {
+      this.tick++;
+      this.y    += this.speed;
+      this.x    += this.drift;
+      this.spin += this.spinSpeed;
+      // Twinkle
+      this.alpha = this.targetAlpha * (.5 + .5 * Math.sin(this.tick * this.twinkleSpeed + this.twinkleOffset));
+      if (this.y > gc.height + 10) this.reset(false);
+    }
+    draw() {
+      gx.save();
+      gx.translate(this.x, this.y);
+      gx.rotate(this.spin);
+      gx.globalAlpha = this.alpha;
+      // Diamond shape
+      gx.beginPath();
+      gx.moveTo(0, -this.size);
+      gx.lineTo(this.size * .5, 0);
+      gx.lineTo(0,  this.size);
+      gx.lineTo(-this.size * .5, 0);
+      gx.closePath();
+      gx.fillStyle = this.color + this.alpha + ')';
+      gx.shadowBlur  = 6;
+      gx.shadowColor = this.color + '0.8)';
+      gx.fill();
+      gx.restore();
+    }
+  }
+
+  for (let i = 0; i < GLITTER_COUNT; i++) glitters.push(new Glitter());
+
+  function glitterLoop() {
+    gx.clearRect(0, 0, gc.width, gc.height);
+    glitters.forEach(g => { g.update(); g.draw(); });
+    requestAnimationFrame(glitterLoop);
+  }
+  glitterLoop();
+})();
+
+/* ─────────────────────────────────────────
+   17. PAGE-LOAD FIREWORKS BURST
+───────────────────────────────────────── */
+window.addEventListener('load', () => {
+  // Burst 8 fireworks across the screen after 2.2s (after loader)
+  setTimeout(() => {
+    const positions = [
+      [.15,.25],[.3,.2],[.5,.15],[.7,.2],[.85,.25],
+      [.2,.45],[.5,.35],[.8,.45]
+    ];
+    positions.forEach(([xr, yr], i) => {
+      setTimeout(() => {
+        launchFirework(
+          canvas.width  * xr,
+          canvas.height * yr
+        );
+      }, i * 180);
+    });
+  }, 2200);
+});

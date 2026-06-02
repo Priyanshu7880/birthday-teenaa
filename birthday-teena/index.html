@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy Birthday Teena! 🎂</title>
+  <link rel="stylesheet" href="style.css" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Pacifico&family=Quicksand:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+
+  <!-- ── LOADING SCREEN ── -->
+  <div class="loader-screen" id="loaderScreen">
+    <div class="loader-content">
+      <div class="loader-heart">💖</div>
+      <p class="loader-text">Preparing something special for Teena...</p>
+      <div class="loader-bar"><div class="loader-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- ── MUSIC BUTTON ── -->
+  <button class="music-btn" id="musicBtn" title="Toggle Music">🎵</button>
+  <audio id="bgMusic" loop>
+    <source src="nastelbom-happy-birthday-469282.mp3" type="audio/mpeg" />
+  </audio>
+
+  <!-- ── FIREWORKS CANVAS ── -->
+  <canvas id="fireworksCanvas"></canvas>
+
+  <!-- ── FLOATING HEARTS LAYER ── -->
+  <div id="heartsContainer" class="hearts-container" aria-hidden="true"></div>
+
+  <!-- ── BALLOONS ── -->
+  <div id="balloonsContainer" class="balloons-container"></div>
+
+  <!-- ══════════════════════════════════════
+       MIDNIGHT SURPRISE POPUP
+  ══════════════════════════════════════ -->
+  <div class="surprise-overlay hidden" id="surpriseOverlay">
+    <div class="surprise-modal" id="surpriseModal">
+      <div class="surprise-confetti-wrap" id="surpriseConfetti"></div>
+      <div class="surprise-glow-ring"></div>
+      <div class="surprise-emoji">🎂✨</div>
+      <h2 class="surprise-title">Happiest Birthday<br/>Teena 🎂</h2>
+      <p class="surprise-sub">You are truly special and this surprise<br/>was made only for you ✨</p>
+      <div class="surprise-hearts-row">💖 🌸 💜 🌟 💕</div>
+      <button class="surprise-btn" id="surpriseBtn">Open Your Surprise 🎁</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       HERO
+  ══════════════════════════════════════ -->
+  <section class="hero" id="hero">
+    <div class="confetti-wrap" id="confettiWrap"></div>
+    <div class="hero-content">
+      <p class="pre-title">✨ Today is the day! ✨</p>
+      <h1 class="main-title">Happy Birthday</h1>
+      <h2 class="name-title">Teena</h2>
+      <p class="hero-sub">Wishing you a day as magical as you are 💖</p>
+      <div class="emoji-row">💕&nbsp;🌸&nbsp;💜&nbsp;🌟&nbsp;💕&nbsp;🎀&nbsp;🎊</div>
+    </div>
+    <a href="#countdown" class="scroll-arrow" aria-label="Scroll down">&#8964;</a>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       COUNTDOWN
+  ══════════════════════════════════════ -->
+  <section class="section countdown-section reveal-section" id="countdown">
+    <div class="section-inner">
+      <h2 class="section-title">🎉 Birthday Countdown 🎉</h2>
+      <p class="countdown-msg" id="countdownMsg">Next Birthday In:</p>
+      <div class="countdown-grid">
+        <div class="count-box">
+          <span class="count-num" id="days">00</span>
+          <span class="count-lbl">Days</span>
+        </div>
+        <div class="count-box">
+          <span class="count-num" id="hours">00</span>
+          <span class="count-lbl">Hours</span>
+        </div>
+        <div class="count-box">
+          <span class="count-num" id="minutes">00</span>
+          <span class="count-lbl">Minutes</span>
+        </div>
+        <div class="count-box">
+          <span class="count-num" id="seconds">00</span>
+          <span class="count-lbl">Seconds</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       BIRTHDAY CAKE
+  ══════════════════════════════════════ -->
+  <section class="section cake-section reveal-section" id="cake">
+    <div class="section-inner">
+      <h2 class="section-title">🎂 Make a Wish! 🎂</h2>
+      <div class="cake-scene">
+
+        <div class="candles-row">
+          <div class="candle c1"><div class="flame"></div></div>
+          <div class="candle c2"><div class="flame"></div></div>
+          <div class="candle c3"><div class="flame"></div></div>
+          <div class="candle c4"><div class="flame"></div></div>
+          <div class="candle c5"><div class="flame"></div></div>
+        </div>
+
+        <div class="cake">
+          <div class="cake-tier tier-top">
+            <div class="icing-drip"></div>
+            <span class="cake-text">Happy Birthday 🌸</span>
+          </div>
+          <div class="cake-tier tier-mid"></div>
+          <div class="cake-tier tier-bot"></div>
+          <div class="cake-plate"></div>
+        </div>
+
+        <button class="blow-btn" id="blowBtn">🌬️ Blow Out the Candles!</button>
+        <p class="wish-msg" id="wishMsg"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       PREMIUM PHOTO CAROUSEL
+  ══════════════════════════════════════ -->
+  <section class="section carousel-section reveal-section" id="gallery">
+    <div class="section-inner">
+      <h2 class="section-title">✨ Beautiful Memories With You ✨</h2>
+      <p class="carousel-hint">Swipe or use arrows to explore 🌸</p>
+
+      <div class="carousel-wrapper">
+        <button class="carousel-arrow arrow-prev" id="carouselPrev" aria-label="Previous photo">&#10094;</button>
+
+        <div class="carousel-track-wrap">
+          <div class="carousel-track" id="carouselTrack">
+            <!-- Cards duplicated for infinite loop -->
+            <div class="carousel-card" data-caption="Sunshine & Stories 📖✨">
+              <div class="carousel-img-wrap">
+                <img src="images/tina1.jpg" alt="Teena reading a book" loading="lazy" />
+              </div>
+              <div class="carousel-caption">Sunshine &amp; Stories 📖✨</div>
+            </div>
+            <div class="carousel-card" data-caption="Golden Hour Magic 🌅💫">
+              <div class="carousel-img-wrap">
+                <img src="images/tina2.jpg" alt="Teena at golden hour by the lake" loading="lazy" />
+              </div>
+              <div class="carousel-caption">Golden Hour Magic 🌅💫</div>
+            </div>
+            <div class="carousel-card" data-caption="Jaipur Royalty 👑🌸">
+              <div class="carousel-img-wrap">
+                <img src="images/tina3.jpg" alt="Teena at Jaipur monument" loading="lazy" />
+              </div>
+              <div class="carousel-caption">Jaipur Royalty 👑🌸</div>
+            </div>
+            <div class="carousel-card" data-caption="That Iconic Smile 😊💕">
+              <div class="carousel-img-wrap">
+                <img src="images/tina4.jpg" alt="Teena smiling outdoors" loading="lazy" />
+              </div>
+              <div class="carousel-caption">That Iconic Smile 😊💕</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="carousel-arrow arrow-next" id="carouselNext" aria-label="Next photo">&#10095;</button>
+      </div>
+
+      <!-- Dot indicators -->
+      <div class="carousel-dots" id="carouselDots">
+        <span class="carousel-dot active" data-index="0"></span>
+        <span class="carousel-dot" data-index="1"></span>
+        <span class="carousel-dot" data-index="2"></span>
+        <span class="carousel-dot" data-index="3"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       LETTER FOR TINA
+  ══════════════════════════════════════ -->
+  <section class="section letter-section reveal-section" id="letter">
+    <div class="section-inner">
+      <h2 class="section-title">💌 A Letter For Teena 💌</h2>
+      <div class="letter-card">
+        <div class="letter-sparkles" id="letterSparkles"></div>
+        <div class="letter-paper">
+          <div class="letter-lines"></div>
+          <p class="letter-salutation">Dear Teena,</p>
+          <p class="letter-body" id="letterBody"></p>
+          <div class="letter-signature">
+            <span class="sig-text" id="sigText"></span>
+            <span class="sig-line"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       PERSONAL MESSAGE
+  ══════════════════════════════════════ -->
+  <section class="section message-section reveal-section" id="message">
+    <div class="section-inner">
+      <h2 class="section-title">💌 A Special Message 💌</h2>
+      <div class="message-card">
+        <div class="msg-icon">💖</div>
+        <p class="msg-text">Dear <strong>Teena</strong>,</p>
+        <p class="msg-text">
+          On this wonderful day, I want you to know how incredibly special you are.
+          Your laughter is contagious, your kindness is boundless, and your smile
+          lights up every room you walk into. 🌸
+        </p>
+        <p class="msg-text">
+          May this birthday bring you everything your heart desires — joy that
+          never fades, love that grows stronger, and adventures that take your
+          breath away. You deserve all the happiness in the world! 🌟
+        </p>
+        <p class="msg-text">
+          Here's to you, Teena — the most amazing person I know. Cheers to
+          another year of being absolutely fabulous! 🥂✨
+        </p>
+        <p class="msg-sig">With all my love, always 💜</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       FOOTER
+  ══════════════════════════════════════ -->
+  <footer class="footer">
+    <p>Made with 💖 just for <strong>Teena</strong> &nbsp;·&nbsp; Happy Birthday! 🎂🎉</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
